@@ -1,0 +1,29 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ตรวจสถานะ HR Portal</title>
+<style>body{font:15px/1.6 system-ui,"Noto Sans Thai",sans-serif;max-width:720px;margin:0 auto;padding:18px;color:#1f2937;background:#f5f8fc}h1{font-size:20px}.c{background:#fff;border:1px solid #e1e7ef;border-radius:12px;padding:12px 14px;margin:10px 0}.ok{color:#2f7a45}.no{color:#b3261e}.w{color:#9a6a00}.m{font-size:13px;color:#5b6472}input,button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #cdd5e1;width:100%;margin-top:6px}button{background:#243b5a;color:#fff;border:0;cursor:pointer}code{background:#eef2f8;padding:1px 5px;border-radius:5px}</style></head><body>
+<h1>ตรวจสถานะ HR Portal</h1><div class="m">หน้านี้ตรวจเฉพาะการเชื่อมต่อ ไม่ได้บันทึกรหัสผ่านใดๆ · รุ่น web-3</div>
+<div id="out"></div>
+<div class="c"><b>ทดลองล็อกอินแบบแสดงผลตรงๆ</b><div class="m">ใช้เช็กว่ารหัสผ่านที่ระบบหลังบ้านเก็บไว้ใช้ได้หรือไม่ โดยไม่ผ่านหน้าเว็บหลัก</div>
+<input id="u" value="admin" autocomplete="username" autocapitalize="off"><input id="p" type="password" placeholder="รหัสผ่าน" autocomplete="current-password"><label class="m"><input type="checkbox" onchange="p.type=this.checked?'text':'password'" style="width:auto;margin:6px 6px 0 0">แสดงรหัสที่พิมพ์</label><button onclick="tryLogin()">ทดลองล็อกอิน</button><div id="lr" style="margin-top:8px"></div></div>
+<script src="config.js"></script><script>
+const out=document.getElementById('out'),row=(ic,t,d)=>out.insertAdjacentHTML('beforeend',`<div class="c"><b class="${ic}">${ic==='ok'?'✓':ic==='no'?'✗':'!'} ${t}</b><div class="m">${d||''}</div></div>`);
+async function post(b){const r=await fetch(window.HR_API,{method:'POST',body:JSON.stringify(b),redirect:'follow'});return r.json()}
+(async()=>{
+ const A=window.HR_API||'';
+ if(!A)row('no','1) config.js ยังไม่มี URL หลังบ้าน','เปิดไฟล์ config.js ใส่ URL ที่ลงท้าย /exec แล้วอัปโหลดขึ้น GitHub ใหม่');
+ else row('ok','1) config.js มี URL แล้ว','<code>'+A.slice(0,48)+'…</code>'+(/\/exec$/.test(A)?'':' <span class="no">แต่ไม่ได้ลงท้ายด้วย /exec ตรวจอีกครั้ง</span>'));
+ try{const t=await (await fetch('index.html?'+Date.now(),{cache:'no-store'})).text();
+  if(t.includes('async function rpc('))row('ok','2) หน้าเว็บบน GitHub เป็นรุ่นใหม่ (เชื่อมหลังบ้าน)');
+  else row('no','2) หน้าเว็บบน GitHub ยังเป็นรุ่นเก่า','ไฟล์ index.html ยังไม่ถูกแทนที่ (รุ่นเก่าใช้รหัส admin/demo1234 เท่านั้น) อัปโหลด index.html ใหม่แล้วรอ 1-3 นาที กด Ctrl+Shift+R');
+ }catch(e){row('w','2) ตรวจ index.html ไม่ได้',e.message)}
+ if(!A)return;
+ try{const g=await (await fetch(A)).json();row(g&&g.name==='HR Portal API'?'ok':'no','3) เปิด URL หลังบ้านได้',g&&g.name==='HR Portal API'?'ตอบกลับถูกต้อง':'ตอบกลับแปลก: '+JSON.stringify(g).slice(0,120))}
+ catch(e){row('no','3) เปิด URL หลังบ้านไม่ได้','URL ผิด หรือ Deploy ไม่ได้ตั้ง "Who has access = Anyone" หรือยังไม่ได้ Deploy · ลองวาง URL ในแถบที่อยู่ ต้องเห็น JSON'); return}
+ try{const j=await post({op:'ping'});
+  if(j.ok)row('ok','4) หลังบ้านตั้งค่าแล้ว และเป็นรุ่นล่าสุด ('+j.v+')','มีรหัสผู้ดูแล: '+(j.adminSet?'มี':'ไม่มี')+' · จำนวนพนักงาน: '+j.employees+(j.locked?' · <span class="no">บัญชี admin ถูกล็อกอยู่ (รัน clearLocks หรือรอ 15 นาที)</span>':''));
+  else if(j.code===404)row('no','4) หลังบ้านที่ Deploy อยู่เป็นรุ่นเก่า','ติดต่อได้ แต่ยังเป็นโค้ดก่อนแก้ไข ทำ Deploy → จัดการการทำให้ใช้งานได้ → ✏️ → Version: New version → Deploy');
+  else row('no','4) หลังบ้านตอบข้อผิดพลาด','รหัส '+j.code+': '+j.error+(j.code===500?' · ให้รันฟังก์ชัน setup ใน Apps Script ก่อน':''));
+ }catch(e){row('no','4) เรียกหลังบ้านไม่สำเร็จ','เบราว์เซอร์ไม่ได้รับคำตอบ JSON: มักเกิดจาก Who has access ไม่ใช่ Anyone หรือ URL ผิด ('+e.message+')')}
+})();
+async function tryLogin(){const lr=document.getElementById('lr');lr.innerHTML='กำลังตรวจ…';try{const j=await post({op:'login',args:{id:u.value,pw:p.value}});
+ lr.innerHTML=j.ok?'<b class="ok">✓ ล็อกอินสำเร็จ ('+j.role+') รหัสผ่านถูกต้อง ถ้าหน้าเว็บหลักยังเข้าไม่ได้ แปลว่าหน้าเว็บบน GitHub ยังเป็นรุ่นเก่าหรือ config.js ผิด</b>':'<b class="no">✗ รหัส '+j.code+': '+j.error+'</b><div class="m">'+(j.code===401?'ชื่อผู้ใช้หรือรหัสผ่านไม่ตรงกับที่ระบบเก็บ → รัน resetAdmin แล้ว Deploy เวอร์ชันใหม่':j.code===429?'บัญชีถูกล็อก → รัน clearLocks หรือรอ 15 นาที':j.code===500?'ระบบยังไม่ตั้งค่าหรือโค้ดมีข้อผิดพลาด → รัน setup / ดูเมนู การดำเนินการ ใน Apps Script':'')+'</div>'}catch(e){lr.innerHTML='<b class="no">✗ เชื่อมต่อไม่ได้: '+e.message+'</b>'}}
+</script></body></html>
